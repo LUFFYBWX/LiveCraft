@@ -186,29 +186,59 @@ class FloatingOverlayService : Service() {
     }
 
     private fun showFloatingText() {
-        removeFloatingText()
         val value = prefs().getString(KEY_TEXT_VALUE, "").orEmpty().trim()
-        if (value.isBlank()) return
-        val size = prefs().getInt(KEY_TEXT_SIZE, 24).coerceIn(12, 72)
-        val view = TextView(this).apply {
-            text = value; textSize = size.toFloat(); typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE); setShadowLayer(dp(3).toFloat(), 1f, 1f, Color.BLACK)
-            setPadding(dp(10), dp(6), dp(10), dp(6))
-            background = GradientDrawable().apply { setColor(0x99000000.toInt()); cornerRadius = dp(12).toFloat(); setStroke(dp(1), Color.WHITE) }
+        if (value.isBlank()) {
+            removeFloatingText()
+            return
         }
-        view.measure(View.MeasureSpec.makeMeasureSpec(resources.displayMetrics.widthPixels, View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(resources.displayMetrics.heightPixels, View.MeasureSpec.AT_MOST))
+        val size = prefs().getInt(KEY_TEXT_SIZE, 24).coerceIn(12, 72)
+        val existing = floatingText as? TextView
+        val view = existing ?: TextView(this).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            setShadowLayer(dp(3).toFloat(), 1f, 1f, Color.BLACK)
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            background = GradientDrawable().apply {
+                setColor(0x99000000.toInt())
+                cornerRadius = dp(12).toFloat()
+                setStroke(dp(1), Color.WHITE)
+            }
+        }
+        view.text = value
+        view.textSize = size.toFloat()
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(resources.displayMetrics.widthPixels, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(resources.displayMetrics.heightPixels, View.MeasureSpec.AT_MOST)
+        )
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
+            val metrics = resources.displayMetrics
             val fx = prefs().getFloat(KEY_TEXT_X, .04f).coerceIn(0f, 1f)
             val fy = prefs().getFloat(KEY_TEXT_Y, .04f).coerceIn(0f, 1f)
-            x = ((resources.displayMetrics.widthPixels - view.measuredWidth).coerceAtLeast(0) * fx).toInt()
-            y = ((resources.displayMetrics.heightPixels - view.measuredHeight).coerceAtLeast(0) * fy).toInt()
+            x = ((metrics.widthPixels - view.measuredWidth).coerceAtLeast(0) * fx).toInt()
+            y = ((metrics.heightPixels - view.measuredHeight).coerceAtLeast(0) * fy).toInt()
         }
-        try { windowManager.addView(view, params); floatingText = view } catch (_: Exception) {}
+        try {
+            if (existing != null && existing.isAttachedToWindow) {
+                windowManager.updateViewLayout(view, params)
+            } else {
+                windowManager.addView(view, params)
+            }
+            floatingText = view
+        } catch (_: Exception) {
+            // Recover only if the old overlay is no longer attached; don't repeatedly tear it down.
+            try {
+                if (view.isAttachedToWindow) windowManager.removeView(view)
+                windowManager.addView(view, params)
+                floatingText = view
+            } catch (_: Exception) {
+                floatingText = if (view.isAttachedToWindow) view else null
+            }
+        }
     }
 
     private fun removeFloatingText() {
