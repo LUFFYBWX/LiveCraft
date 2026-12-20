@@ -22,6 +22,18 @@ fn status(vm: &JavaVM, class: &GlobalRef, message: &str) {
     }
 }
 
+fn connection_state(vm: &JavaVM, class: &GlobalRef, connected: bool) {
+    if let Ok(mut env) = vm.attach_current_thread() {
+        let class = <&JClass>::from(class.as_obj());
+        let _ = env.call_static_method(
+            class,
+            "onNativeTikTokConnectionChanged",
+            "(Z)V",
+            &[JValue::Bool(connected as jboolean)],
+        );
+    }
+}
+
 fn diagnostic(vm: &JavaVM, class: &GlobalRef, event_type: &str) {
     if let Ok(mut env) = vm.attach_current_thread() {
         if let Ok(value) = env.new_string(event_type) {
@@ -101,6 +113,7 @@ pub extern "system" fn Java_com_livecraft_TikTokNative_nativeStart(mut env: JNIE
                                         match event {
                                             Ok(TikTokLiveEvent::Connected { .. }) => {
                                                 retry = 0;
+                                                connection_state(&vm, &thread_class, true);
                                                 status(&vm, &thread_class, &format!("Conectado à live de @{username}. Aguardando eventos."));
                                             }
                                             Ok(TikTokLiveEvent::Chat(event)) => {
@@ -121,12 +134,14 @@ pub extern "system" fn Java_com_livecraft_TikTokNative_nativeStart(mut env: JNIE
                                                 likes(&vm, &thread_class, event.like_count);
                                             }
                                             Ok(TikTokLiveEvent::Reconnecting { attempt, max_retries, delay_secs }) => {
+                                                connection_state(&vm, &thread_class, false);
                                                 status(&vm, &thread_class, &format!("LIVE instável. Reconectando ({attempt}/{max_retries}) em {delay_secs}s..."));
                                             }
                                             Ok(TikTokLiveEvent::Status(message)) => {
                                                 status(&vm, &thread_class, &message);
                                             }
                                             Ok(TikTokLiveEvent::Disconnected) => {
+                                                connection_state(&vm, &thread_class, false);
                                                 status(&vm, &thread_class, "TikTok encerrou o WebSocket. Preparando reconexão...");
                                                 reconnect = true;
                                                 break;
@@ -134,6 +149,7 @@ pub extern "system" fn Java_com_livecraft_TikTokNative_nativeStart(mut env: JNIE
                                             Ok(TikTokLiveEvent::Unknown { method, .. }) => diagnostic(&vm, &thread_class, &method),
                                             Ok(_) => {},
                                             Err(error) => {
+                                                connection_state(&vm, &thread_class, false);
                                                 status(&vm, &thread_class, &format!("Erro no fluxo de eventos do TikTok: {error}"));
                                                 reconnect = true;
                                                 break;
@@ -146,7 +162,10 @@ pub extern "system" fn Java_com_livecraft_TikTokNative_nativeStart(mut env: JNIE
                             if !is_current(generation) { break; }
                             if !reconnect { continue; }
                         }
-                        Err(error) => status(&vm, &thread_class, &format!("Falha ao localizar/conectar à LIVE: {error}")),
+                        Err(error) => {
+                            connection_state(&vm, &thread_class, false);
+                            status(&vm, &thread_class, &format!("Falha ao localizar/conectar à LIVE: {error}"));
+                        },
                     }
                     if !is_current(generation) { break; }
                     retry = retry.saturating_add(1);
@@ -154,6 +173,7 @@ pub extern "system" fn Java_com_livecraft_TikTokNative_nativeStart(mut env: JNIE
                     status(&vm, &thread_class, &format!("Nova tentativa em {delay}s (tentativa {retry})..."));
                     sleep(Duration::from_secs(delay)).await;
                 }
+                connection_state(&vm, &thread_class, false);
                 status(&vm, &thread_class, "Conector TikTok parado.");
             });
             Ok::<(), String>(())
@@ -173,7 +193,10 @@ pub extern "system" fn Java_com_livecraft_TikTokNative_nativeStart(mut env: JNIE
 
     match spawn_result {
         Ok(_) => status(&thread_vm, &bridge_class, "Checkpoint JNI 5: thread criada."),
-        Err(error) => status(&thread_vm, &bridge_class, &format!("Falha ao criar thread Rust: {error}")),
+        Err(error) => {
+            connection_state(&thread_vm, &bridge_class, false);
+            status(&thread_vm, &bridge_class, &format!("Falha ao criar thread Rust: {error}"));
+        },
     }
 }
 
