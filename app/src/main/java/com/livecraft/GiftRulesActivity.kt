@@ -113,7 +113,9 @@ class GiftRulesActivity : Activity() {
         }
         val choice = Spinner(this)
         val amount = EditText(this).apply { hint = "Quantidade/nível (1 a 64)"; inputType = InputType.TYPE_CLASS_NUMBER; setSingleLine(); setText((old?.amount ?: 1).toString()) }
-        val pendingActions = org.json.JSONArray()
+        val pendingActions = try {
+            if (old?.actionType == "MULTI") org.json.JSONArray(old.value) else org.json.JSONArray()
+        } catch (_: Exception) { org.json.JSONArray() }
         val pendingLabel = label("Nenhuma ação extra adicionada", 12f, Color.DKGRAY)
         val addAction = button("+ ADICIONAR ESTA AÇÃO À LISTA") {
             val t = types[action.selectedItemPosition]
@@ -131,7 +133,7 @@ class GiftRulesActivity : Activity() {
             choice.adapter = ArrayAdapter(this@GiftRulesActivity, android.R.layout.simple_spinner_dropdown_item, opts.map { it.first })
             choice.setSelection(opts.indexOfFirst { it.second == selected }.coerceAtLeast(0))
             choice.isEnabled = opts.isNotEmpty()
-            amount.visibility = if (types[action.selectedItemPosition] == "GIVE" || types[action.selectedItemPosition] == "EFFECT") View.VISIBLE else View.GONE
+            amount.visibility = if (types[action.selectedItemPosition] in listOf("SUMMON", "GIVE", "EFFECT")) View.VISIBLE else View.GONE
         }
         action.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: AdapterView<*>?) {}
