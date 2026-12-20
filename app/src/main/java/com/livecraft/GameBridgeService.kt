@@ -104,11 +104,12 @@ class GameBridgeService : Service() {
         }
         stopTikTokConnector()
         try {
+            tiktokConnected = false
+            update("Iniciando conexão com o TikTok...", "Conector TikTok iniciando para @$username.")
             saveNativeCheckpoint("Kotlin: antes de chamar JNI para @$username")
             TikTokNative.start(username)
             saveNativeCheckpoint("Kotlin: JNI retornou sem fechar")
             activeTikTokUsername = username
-            tiktokConnected = false
             update("Procurando a LIVE de @$username...", "Conector TikTok iniciado.")
         } catch (error: Throwable) {
             activeTikTokUsername = null
@@ -157,9 +158,10 @@ class GameBridgeService : Service() {
             if (activeTikTokUsername != username) {
                 stopTikTokConnector()
                 try {
+                    tiktokConnected = false
+                    update("Localizando a LIVE de @$username...", "Conector TikTok iniciando.")
                     TikTokNative.start(username)
                     activeTikTokUsername = username
-                    tiktokConnected = false
                     update("Servidor ativo. Localizando a LIVE de @$username...", "Conector TikTok iniciado.")
                 } catch (error: Throwable) {
                     activeTikTokUsername = null
@@ -399,9 +401,17 @@ class GameBridgeService : Service() {
         @JvmStatic
         fun onNativeTikTokStatus(message: String) {
             saveNativeCheckpoint("Rust: $message")
-            val lower = message.lowercase()
-            tiktokConnected = lower.startsWith("conectado à live") || lower.startsWith("conectado a live")
             instance?.update(message, message)
+        }
+
+        @JvmStatic
+        fun onNativeTikTokConnectionChanged(isConnected: Boolean) {
+            tiktokConnected = isConnected
+            instance?.update(
+                currentStatus,
+                if (isConnected) "TikTok LIVE: conexão confirmada."
+                else "TikTok LIVE: conexão indisponível ou em reconexão."
+            )
         }
 
         @JvmStatic
