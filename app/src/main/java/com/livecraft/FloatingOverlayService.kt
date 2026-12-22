@@ -93,7 +93,7 @@ class FloatingOverlayService : Service() {
 
     private fun panelParams(view: View): WindowManager.LayoutParams {
         val params = WindowManager.LayoutParams(
-            dp(270), WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
+            dp(300), WindowManager.LayoutParams.WRAP_CONTENT, overlayType(),
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -103,11 +103,11 @@ class FloatingOverlayService : Service() {
         val fractionY = prefs().getFloat(KEY_PANEL_Y, 0.18f).coerceIn(0f, 1f)
         val metrics = resources.displayMetrics
         view.measure(
-            View.MeasureSpec.makeMeasureSpec(dp(270), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(dp(300), View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(metrics.heightPixels, View.MeasureSpec.AT_MOST)
         )
         val panelHeight = view.measuredHeight
-        params.x = ((metrics.widthPixels - dp(270)).coerceAtLeast(0) * fractionX).toInt()
+        params.x = ((metrics.widthPixels - dp(300)).coerceAtLeast(0) * fractionX).toInt()
         params.y = ((metrics.heightPixels - panelHeight).coerceAtLeast(0) * fractionY).toInt()
         return params
     }
@@ -119,9 +119,9 @@ class FloatingOverlayService : Service() {
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(10), dp(8), dp(12), dp(8))
+            setPadding(dp(12), dp(10), dp(14), dp(10))
             background = GradientDrawable().apply {
-                setColor(0xBF000000.toInt())
+                setColor(0xA6000000.toInt())
                 cornerRadius = dp(14).toFloat()
                 setStroke(dp(1), Color.WHITE)
             }
@@ -143,11 +143,11 @@ class FloatingOverlayService : Service() {
                 else -> GiftRuleStore.commands.firstOrNull { it.second == actionValue }?.first ?: actionValue
             }
             outer.addView(TextView(this).apply {
-                text = "❤️"; textSize = 30f; gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
+                text = "❤️"; textSize = 34f; gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(dp(50), dp(50))
             })
-            val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(9), 0, 0, 0) }
-            texts.addView(panelText("$target ❤️ = $actionName", 13f, Color.WHITE, true))
+            val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(11), 0, 0, 0) }
+            texts.addView(panelText("$target ❤️ = $actionName", 14f, Color.WHITE, true))
             outer.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
             return outer
         }
@@ -160,7 +160,7 @@ class FloatingOverlayService : Service() {
         val imageUrl = rule.imageUrl.ifBlank { entry?.imageUrl.orEmpty() }
         if (imageUrl.isNotBlank()) {
             val image = ImageView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
+                layoutParams = LinearLayout.LayoutParams(dp(50), dp(50))
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 tag = imageUrl
             }
@@ -169,18 +169,18 @@ class FloatingOverlayService : Service() {
         } else {
             outer.addView(TextView(this).apply {
                 text = entry?.emoji ?: rule.icon
-                textSize = 29f; gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
+                textSize = 33f; gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(dp(50), dp(50))
             })
         }
         val texts = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(9), 0, 0, 0)
+            setPadding(dp(11), 0, 0, 0)
         }
-        texts.addView(panelText(rule.giftName, 13f, Color.WHITE, true))
+        texts.addView(panelText(rule.giftName, 14f, Color.WHITE, true))
         val action = GiftRuleStore.actionLabel(rule.actionType) +
             (rule.value.takeIf { it.isNotBlank() }?.let { " • " + actionName(rule) } ?: "")
-        texts.addView(panelText(action, 11f, 0xFFCCCCCC.toInt()))
+        texts.addView(panelText(action, 12f, 0xFFCCCCCC.toInt()))
         outer.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
         return outer
     }
