@@ -117,21 +117,64 @@ class FloatingOverlayService : Service() {
         val showLikeGoal = prefs().getBoolean(KEY_LIKE_GOAL_ENABLED, true)
         val totalEntries = rules.size + if (showLikeGoal) 1 else 0
         val outer = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(10), dp(14), dp(10))
-            background = GradientDrawable().apply {
-                setColor(0xA6000000.toInt())
-                cornerRadius = dp(14).toFloat()
-                setStroke(dp(1), Color.WHITE)
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(10), dp(12), dp(11))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xE6222938.toInt(), 0xE6101724.toInt())
+            ).apply {
+                cornerRadius = dp(13).toFloat()
+                setStroke(dp(1), 0xAA6D91B8.toInt())
             }
         }
-        if (totalEntries == 0) {
-            outer.addView(panelText("Nenhum presente configurado", 12f, 0xFFBBBBBB.toInt()))
-            return outer
+
+        val isLikeGoal = showLikeGoal && (rules.isEmpty() || panelGiftIndex.coerceAtMost(totalEntries - 1) == rules.size)
+        val rule = if (!isLikeGoal && rules.isNotEmpty()) rules[panelGiftIndex.coerceAtMost(rules.lastIndex)] else null
+        val catalogEntry = rule?.let { GiftRuleStore.giftCatalog(this).firstOrNull { entry -> entry.name.equals(it.giftName, true) } }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        panelGiftIndex = panelGiftIndex.coerceIn(0, totalEntries - 1)
-        if (showLikeGoal && panelGiftIndex == rules.size) {
+        header.addView(panelText("VITRINE DE PRESENTES", 10f, 0xFF9FC5D9.toInt(), true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        val coinLabel = if (isLikeGoal) "META DE LIKES" else catalogEntry?.let { "🪙 ${it.coins} moedas" } ?: "PRESENTE"
+        val coinChip = TextView(this).apply {
+            text = coinLabel
+            textSize = 8f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFFFFD98A.toInt())
+            setPadding(dp(6), dp(4), dp(6), dp(4))
+            background = GradientDrawable().apply {
+                setColor(0x553D5368)
+                cornerRadius = dp(8).toFloat()
+                setStroke(dp(1), 0x665F7890)
+            }
+        }
+        header.addView(coinChip)
+        outer.addView(header)
+
+        val divider = View(this).apply { setBackgroundColor(0x556D91B8) }
+        val dividerParams = LinearLayout.LayoutParams(-1, dp(1)).apply {
+            topMargin = dp(7); bottomMargin = dp(8)
+        }
+        outer.addView(divider, dividerParams)
+
+        val columns = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val giftColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        val rewardColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        giftColumn.addView(panelText(if (isLikeGoal) "META" else "PRESENTE", 8f, 0xFF83B8B5.toInt(), true))
+        rewardColumn.addView(panelText("RECOMPENSA", 8f, 0xFF83B8B5.toInt(), true))
+
+        if (isLikeGoal) {
             val target = prefs().getInt(GameBridgeService.KEY_LIKE_GOAL_TARGET, GameBridgeService.DEFAULT_LIKE_GOAL_TARGET).coerceIn(1, 1_000_000)
             val actionType = prefs().getString(GameBridgeService.KEY_LIKE_GOAL_ACTION_TYPE, "COMMAND").orEmpty()
             val actionValue = prefs().getString(GameBridgeService.KEY_LIKE_GOAL_ACTION_VALUE, "spawn_zombie").orEmpty()
@@ -142,46 +185,47 @@ class FloatingOverlayService : Service() {
                 "CUSTOM" -> "Comando personalizado"
                 else -> GiftRuleStore.commands.firstOrNull { it.second == actionValue }?.first ?: actionValue
             }
-            outer.addView(TextView(this).apply {
-                text = "❤️"; textSize = 34f; gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(dp(50), dp(50))
-            })
-            val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(11), 0, 0, 0) }
-            texts.addView(panelText("$target ❤️ = $actionName", 14f, Color.WHITE, true))
-            outer.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
-            return outer
-        }
-        if (rules.isEmpty()) {
-            outer.addView(panelText("Meta de likes configurada", 12f, 0xFFBBBBBB.toInt()))
-            return outer
-        }
-        val rule = rules[panelGiftIndex.coerceAtMost(rules.lastIndex)]
-        val entry = GiftRuleStore.giftCatalog(this).firstOrNull { it.name.equals(rule.giftName, true) }
-        val imageUrl = rule.imageUrl.ifBlank { entry?.imageUrl.orEmpty() }
-        if (imageUrl.isNotBlank()) {
-            val image = ImageView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(50), dp(50))
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                tag = imageUrl
+            giftColumn.addView(panelText("❤️", 25f, Color.WHITE, true).apply { setPadding(0, dp(5), 0, dp(3)) })
+            giftColumn.addView(panelText("$target likes", 10f, Color.WHITE, true))
+            rewardColumn.addView(panelText("✨", 25f, Color.WHITE).apply { setPadding(0, dp(5), 0, dp(3)) })
+            rewardColumn.addView(panelText(actionName, 10f, Color.WHITE, true))
+        } else if (rule != null) {
+            val imageUrl = rule.imageUrl.ifBlank { catalogEntry?.imageUrl.orEmpty() }
+            if (imageUrl.isNotBlank()) {
+                val image = ImageView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    tag = imageUrl
+                }
+                loadImage(imageUrl, image)
+                giftColumn.addView(image)
+            } else {
+                giftColumn.addView(panelText(catalogEntry?.emoji ?: rule.icon, 25f, Color.WHITE).apply {
+                    setPadding(0, dp(5), 0, dp(3))
+                })
             }
-            loadImage(imageUrl, image)
-            outer.addView(image)
+            giftColumn.addView(panelText(rule.giftName, 10f, Color.WHITE, true))
+            val action = if (rule.actionType == "MULTI") "Várias ações" else actionName(rule)
+            rewardColumn.addView(panelText("✨", 25f, Color.WHITE).apply { setPadding(0, dp(5), 0, dp(3)) })
+            rewardColumn.addView(panelText(action, 10f, Color.WHITE, true))
+            if (rule.amount > 1) rewardColumn.addView(panelText("×${rule.amount}", 9f, 0xFFB9C9D8.toInt()))
         } else {
-            outer.addView(TextView(this).apply {
-                text = entry?.emoji ?: rule.icon
-                textSize = 33f; gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(dp(50), dp(50))
-            })
+            giftColumn.addView(panelText("🎁", 25f, Color.WHITE))
+            giftColumn.addView(panelText("Sem presentes", 10f, Color.WHITE))
+            rewardColumn.addView(panelText("✨", 25f, Color.WHITE))
+            rewardColumn.addView(panelText("Configure uma ação", 10f, Color.WHITE))
         }
-        val texts = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(11), 0, 0, 0)
+
+        columns.addView(giftColumn, LinearLayout.LayoutParams(0, -2, 1f))
+        val arrow = TextView(this).apply {
+            text = "➜"
+            textSize = 20f
+            setTextColor(0xFF69C5D1.toInt())
+            gravity = Gravity.CENTER
         }
-        texts.addView(panelText(rule.giftName, 14f, Color.WHITE, true))
-        val action = GiftRuleStore.actionLabel(rule.actionType) +
-            (rule.value.takeIf { it.isNotBlank() }?.let { " • " + actionName(rule) } ?: "")
-        texts.addView(panelText(action, 12f, 0xFFCCCCCC.toInt()))
-        outer.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+        columns.addView(arrow, LinearLayout.LayoutParams(dp(32), -1))
+        columns.addView(rewardColumn, LinearLayout.LayoutParams(0, -2, 1f))
+        outer.addView(columns)
         return outer
     }
 
