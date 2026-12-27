@@ -236,6 +236,22 @@ class GameBridgeService : Service() {
         return sent
     }
 
+    fun handleTikTokFollow(username: String): Boolean {
+        val prefs = getSharedPreferences("livecraft", MODE_PRIVATE)
+        if (!prefs.getBoolean(KEY_FOLLOW_ACTION_ENABLED, false)) return false
+        val type = prefs.getString(KEY_FOLLOW_ACTION_TYPE, "SUMMON").orEmpty()
+        val value = prefs.getString(KEY_FOLLOW_ACTION_VALUE, "zombie").orEmpty()
+        val amount = prefs.getInt(KEY_FOLLOW_ACTION_AMOUNT, 1).coerceIn(1, 256)
+        val action = GiftRuleEngine(listOf(GiftRule("Seguidor", type, value, amount))).handle(
+            LiveGiftEvent(giftName = "Seguidor", diamondTotal = 0)
+        ) ?: return false
+        val sent = action.commands.map { sendCommand(it) }.all { it }
+        update(if (sent) "Novo seguidor: $username. Ação executada."
+            else "Novo seguidor: $username, mas não foi possível executar a ação.",
+            "Seguidor = ${action.commands.joinToString(" | ")}")
+        return sent
+    }
+
     @Synchronized fun handleTikTokLikes(count: Int) {
         if (count <= 0) return
         val prefs = getSharedPreferences("livecraft", MODE_PRIVATE)
@@ -354,6 +370,10 @@ class GameBridgeService : Service() {
         const val KEY_MOB_MODE_ENABLED = "mob_mode_enabled"
         const val KEY_MOB_DELAY_SECONDS = "mob_delay_seconds"
         const val DEFAULT_MOB_DELAY_SECONDS = 5
+        const val KEY_FOLLOW_ACTION_ENABLED = "follow_action_enabled"
+        const val KEY_FOLLOW_ACTION_TYPE = "follow_action_type"
+        const val KEY_FOLLOW_ACTION_VALUE = "follow_action_value"
+        const val KEY_FOLLOW_ACTION_AMOUNT = "follow_action_amount"
         const val KEY_LIKE_GOAL_TARGET = "like_goal_target"
         const val DEFAULT_LIKE_GOAL_TARGET = 100
         const val KEY_LIKE_GOAL_ACTION_TYPE = "like_goal_action_type"
@@ -379,6 +399,11 @@ class GameBridgeService : Service() {
         @JvmStatic
         fun onNativeTikTokGift(giftName: String, imageUrl: String, diamondTotal: Long, isCombo: Boolean, isStreakOver: Boolean, giftCount: Int) {
             instance?.handleTikTokGift(giftName, imageUrl, diamondTotal, isCombo, isStreakOver, giftCount)
+        }
+
+        @JvmStatic
+        fun onNativeTikTokFollow(username: String) {
+            instance?.handleTikTokFollow(username)
         }
 
         @JvmStatic
