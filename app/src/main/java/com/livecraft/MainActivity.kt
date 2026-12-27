@@ -226,27 +226,41 @@ class MainActivity : Activity() {
         }
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 8, 20, 0)
+            setPadding(20, 16, 20, 12)
             setBackgroundColor(Color.BLACK)
         }
         val enabled = CheckBox(this).apply {
             text = "Ativar ação quando alguém seguir"
+            textSize = 15f
             setTextColor(Color.WHITE)
             buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
             isChecked = prefs.getBoolean(GameBridgeService.KEY_FOLLOW_ACTION_ENABLED, false)
+            setPadding(12, 12, 12, 12)
+            background = roundedOutline(12, 0xFF171717.toInt(), 0xFFFFFFFF.toInt())
         }
         val action = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, types.map { label(it) })
             setSelection(types.indexOf(prefs.getString(GameBridgeService.KEY_FOLLOW_ACTION_TYPE, "SUMMON")).coerceAtLeast(0))
+            background = roundedOutline(12, 0xFF171717.toInt(), 0xFFFFFFFF.toInt())
+            minimumHeight = (52 * resources.displayMetrics.density).toInt()
+            setPadding(12, 8, 12, 8)
+            popupBackground = android.graphics.drawable.ColorDrawable(0xFF202020.toInt())
         }
-        val choice = Spinner(this)
+        val choice = Spinner(this).apply {
+            background = roundedOutline(12, 0xFF171717.toInt(), 0xFFFFFFFF.toInt())
+            minimumHeight = (52 * resources.displayMetrics.density).toInt()
+            setPadding(12, 8, 12, 8)
+            popupBackground = android.graphics.drawable.ColorDrawable(0xFF202020.toInt())
+        }
         val amount = EditText(this).apply {
             hint = "Quantidade / nível"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             setSingleLine(true)
+            textSize = 16f
             setTextColor(Color.WHITE)
             setHintTextColor(0xFFAAAAAA.toInt())
-            background = roundedOutline(12, Color.BLACK, Color.WHITE)
+            background = roundedOutline(12, 0xFF171717.toInt(), 0xFFFFFFFF.toInt())
+            minimumHeight = (52 * resources.displayMetrics.density).toInt()
             setPadding(14, 10, 14, 10)
             setText(prefs.getInt(GameBridgeService.KEY_FOLLOW_ACTION_AMOUNT, 1).toString())
         }
@@ -267,12 +281,17 @@ class MainActivity : Activity() {
             }
         }
         form.addView(enabled)
-        form.addView(label("AÇÃO DO MINECRAFT", 13f, Color.WHITE, true))
+        form.addView(space(16))
+        form.addView(label("1. TIPO DE AÇÃO", 13f, 0xFFDDDDDD.toInt(), true))
+        form.addView(space(6))
         form.addView(action)
-        form.addView(label("ESCOLHA A AÇÃO", 13f, Color.WHITE, true))
+        form.addView(space(16))
+        form.addView(label("2. ESCOLHA O ALVO / ITEM", 13f, 0xFFDDDDDD.toInt(), true))
+        form.addView(space(6))
         form.addView(choice)
+        form.addView(space(12))
         form.addView(amount)
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Ação de seguidor")
             .setView(form)
             .setNegativeButton("CANCELAR", null)
@@ -291,8 +310,13 @@ class MainActivity : Activity() {
                     .apply()
                 generalStatus.text = if (enabled.isChecked) "Ação de seguidor ativada." else "Ação de seguidor desativada."
             }
-            .show()
-            .window?.setBackgroundDrawableResource(android.R.color.black)
+            .create()
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(roundedOutline(18, Color.BLACK, 0xFFFFFFFF.toInt()))
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setTextColor(Color.WHITE)
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE)?.setTextColor(0xFFCCCCCC.toInt())
+        }
+        dialog.show()
     }
 
     private fun startOverlayService(action: String) {
