@@ -37,7 +37,7 @@ class GiftRulesActivity : Activity() {
     }
 
     private fun configureFollowerAction() {
-        val prefs = getSharedPreferences("livecraft", Context.MODE_PRIVATE)
+        val prefs = getSharedPreferences("livecraft", MODE_PRIVATE)
         val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(18, 8, 18, 0) }
         val enabled = CheckBox(this).apply {
             text = "Ativar ação quando alguém seguir"
