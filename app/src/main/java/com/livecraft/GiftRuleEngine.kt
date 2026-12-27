@@ -215,7 +215,7 @@ object GiftRuleStore {
                     val name = item.optString("giftName").trim()
                     val type = item.optString("actionType").trim().uppercase()
                     if (name.isNotBlank() && type in ACTION_TYPES) add(
-                        GiftRule(name, type, item.optString("value"), item.optInt("amount", 1).coerceIn(1, 64), item.optString("icon", "🎁"), item.optString("imageUrl"))
+                        GiftRule(name, type, item.optString("value"), item.optInt("amount", 1).coerceIn(1, 256), item.optString("icon", "🎁"), item.optString("imageUrl"))
                     )
                 }
             }
@@ -238,7 +238,7 @@ object GiftRuleStore {
         val array = JSONArray()
         rules.forEach {
             array.put(JSONObject().put("giftName", it.giftName.trim()).put("actionType", it.actionType).put("value", it.value.trim())
-                .put("amount", it.amount.coerceIn(1, 64)).put("icon", it.icon).put("imageUrl", it.imageUrl))
+                .put("amount", it.amount.coerceIn(1, 256)).put("icon", it.icon).put("imageUrl", it.imageUrl))
         }
         context.getSharedPreferences("livecraft", Context.MODE_PRIVATE).edit().putString(KEY_RULES, array.toString()).apply()
     }
@@ -322,7 +322,7 @@ class GiftRuleEngine(private val rules: List<GiftRule> = GiftRuleStore.defaults(
         )
     }
     private fun single(type: String, value: String, rawAmount: Int): List<String> {
-        val amount = rawAmount.coerceIn(1, 64)
+        val amount = rawAmount.coerceIn(1, 256)
         val command = when (type) {
             "SUMMON" -> identifier(value)?.let { mob -> return List(amount) { "summon $mob ~ ~1 ~" } }
             "GIVE" -> identifier(value)?.let { "give @p " + it + " " + amount }
