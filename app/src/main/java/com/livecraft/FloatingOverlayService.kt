@@ -313,6 +313,7 @@ class FloatingOverlayService : Service() {
             "LIGHTNING" -> "⚡ Invocar raio"
             "SOUND" -> "🔊 Tocar som"
             "KIT_NETHERITE" -> "🛡️ Kit de netherita encantado"
+            "END" -> "🌌 Teleportar para o End"
             else -> rule.value.ifBlank { GiftRuleStore.actionLabel(rule.actionType) }
         }
     }
