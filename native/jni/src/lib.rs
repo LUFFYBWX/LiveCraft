@@ -59,6 +59,15 @@ fn likes(vm: &JavaVM, class: &GlobalRef, count: i32) {
     }
 }
 
+fn follow(vm: &JavaVM, class: &GlobalRef, username: &str) {
+    if let Ok(mut env) = vm.attach_current_thread() {
+        if let Ok(value) = env.new_string(username) {
+            let class = <&JClass>::from(class.as_obj());
+            let _ = env.call_static_method(class, "onNativeTikTokFollow", "(Ljava/lang/String;)V", &[JValue::Object(&value)]);
+        }
+    }
+}
+
 fn gift(vm: &JavaVM, class: &GlobalRef, name: &str, image_url: &str, coins: i64, combo: bool, streak_over: bool, gift_count: i32) {
     if let Ok(mut env) = vm.attach_current_thread() {
         if let (Ok(value), Ok(image)) = (env.new_string(name), env.new_string(image_url)) {
@@ -120,7 +129,11 @@ pub extern "system" fn Java_com_livecraft_TikTokNative_nativeStart(mut env: JNIE
                                                 let author = event.user.as_ref().map(|user| if !user.nickname.is_empty() { user.nickname.as_str() } else { user.unique_id.as_str() }).unwrap_or("TikTok");
                                                 chat(&vm, &thread_class, author, &event.comment);
                                             }
-                                            Ok(TikTokLiveEvent::Gift(event)) => {
+                                            Ok(TikTokLiveEvent::Follow(event)) => {
+                                                 let author = event.user.as_ref().map(|user| if !user.nickname.is_empty() { user.nickname.as_str() } else { user.unique_id.as_str() }).unwrap_or("seguidor");
+                                                 follow(&vm, &thread_class, author);
+                                             }
+                                             Ok(TikTokLiveEvent::Gift(event)) => {
                                                 let details = event.gift_details.as_ref();
                                                 let name = details.map(|gift| gift.gift_name.as_str()).unwrap_or("Presente");
                                                 let image_url = details
