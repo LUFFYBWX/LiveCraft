@@ -112,7 +112,7 @@ class GiftRulesActivity : Activity() {
             setSelection((old?.actionType?.let { types.indexOf(it) } ?: 0).coerceAtLeast(0))
         }
         val choice = Spinner(this)
-        val amount = EditText(this).apply { hint = "Quantidade/nível (1 a 64)"; inputType = InputType.TYPE_CLASS_NUMBER; setSingleLine(); setText((old?.amount ?: 1).toString()) }
+        val amount = EditText(this).apply { hint = "Quantidade/nível (1 a 256)"; inputType = InputType.TYPE_CLASS_NUMBER; setSingleLine(); setText((old?.amount ?: 1).toString()) }
         val pendingActions = try {
             if (old?.actionType == "MULTI") org.json.JSONArray(old.value) else org.json.JSONArray()
         } catch (_: Exception) { org.json.JSONArray() }
@@ -123,7 +123,7 @@ class GiftRulesActivity : Activity() {
             val v = if (opts.isNotEmpty()) opts.getOrNull(choice.selectedItemPosition)?.second.orEmpty() else ""
             if (t in listOf("SUMMON", "GIVE", "EFFECT", "COMMAND") && v.isBlank()) Toast.makeText(this, "Escolha uma opção.", Toast.LENGTH_SHORT).show()
             else {
-                pendingActions.put(org.json.JSONObject().put("type", t).put("value", v).put("amount", amount.text.toString().toIntOrNull()?.coerceIn(1,64) ?: 1))
+                pendingActions.put(org.json.JSONObject().put("type", t).put("value", v).put("amount", amount.text.toString().toIntOrNull()?.coerceIn(1,256) ?: 1))
                 pendingLabel.text = "${pendingActions.length()} ação(ões) adicionada(s). Selecione a próxima."
                 action.setSelection(types.indexOf("MULTI"))
             }
@@ -166,12 +166,12 @@ class GiftRulesActivity : Activity() {
                 val savedImage = selectedImageUrl.ifBlank { entries.firstOrNull { it.name.equals(gift, true) }?.imageUrl.orEmpty() }
                 val finalType = if (pendingActions.length() > 0) "MULTI" else type
                 if (pendingActions.length() > 0 && type in listOf("SUMMON", "GIVE", "EFFECT", "COMMAND") && value.isNotBlank()) {
-                    pendingActions.put(org.json.JSONObject().put("type", type).put("value", value).put("amount", amount.text.toString().toIntOrNull()?.coerceIn(1,64) ?: 1))
+                    pendingActions.put(org.json.JSONObject().put("type", type).put("value", value).put("amount", amount.text.toString().toIntOrNull()?.coerceIn(1,256) ?: 1))
                 } else if (pendingActions.length() > 0 && type in listOf("KIT_NETHERITE", "CLEAR", "KILL", "HEAL", "FEED", "LIGHTNING", "SOUND")) {
-                    pendingActions.put(org.json.JSONObject().put("type", type).put("value", value).put("amount", amount.text.toString().toIntOrNull()?.coerceIn(1,64) ?: 1))
+                    pendingActions.put(org.json.JSONObject().put("type", type).put("value", value).put("amount", amount.text.toString().toIntOrNull()?.coerceIn(1,256) ?: 1))
                 }
                 val finalValue = if (pendingActions.length() > 0) pendingActions.toString() else value
-                val rule = GiftRule(gift, finalType, finalValue, amount.text.toString().toIntOrNull()?.coerceIn(1, 64) ?: 1, selectedIcon, savedImage)
+                val rule = GiftRule(gift, finalType, finalValue, amount.text.toString().toIntOrNull()?.coerceIn(1, 256) ?: 1, selectedIcon, savedImage)
                 var target = old?.let { rules.indexOfFirst { r -> r.giftName.equals(it.giftName, true) } } ?: -1
                 val duplicate = rules.indexOfFirst { it.giftName.equals(gift, true) }
                 if (duplicate >= 0 && duplicate != target) { rules.removeAt(duplicate); if (target > duplicate) target-- }
