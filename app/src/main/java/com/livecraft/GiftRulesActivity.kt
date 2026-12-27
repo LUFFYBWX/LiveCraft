@@ -44,9 +44,10 @@ class GiftRulesActivity : Activity() {
             setTextColor(Color.WHITE)
             isChecked = prefs.getBoolean(GameBridgeService.KEY_FOLLOW_ACTION_ENABLED, false)
         }
+        val followTypes = types.filterNot { it == "SOUND" || it == "MULTI" }
         val action = Spinner(this).apply {
-            adapter = ArrayAdapter(this@GiftRulesActivity, android.R.layout.simple_spinner_dropdown_item, labels)
-            setSelection(types.indexOf(prefs.getString(GameBridgeService.KEY_FOLLOW_ACTION_TYPE, "SUMMON")).coerceAtLeast(0))
+            adapter = ArrayAdapter(this@GiftRulesActivity, android.R.layout.simple_spinner_dropdown_item, followTypes.map { GiftRuleStore.actionLabel(it) })
+            setSelection(followTypes.indexOf(prefs.getString(GameBridgeService.KEY_FOLLOW_ACTION_TYPE, "SUMMON")).coerceAtLeast(0))
         }
         val choice = Spinner(this)
         val amount = EditText(this).apply {
@@ -56,7 +57,7 @@ class GiftRulesActivity : Activity() {
             setText(prefs.getInt(GameBridgeService.KEY_FOLLOW_ACTION_AMOUNT, 1).toString())
         }
         fun refresh(selected: String?) {
-            val type = types[action.selectedItemPosition]
+            val type = followTypes[action.selectedItemPosition]
             val opts = options(type)
             choice.adapter = ArrayAdapter(this@GiftRulesActivity, android.R.layout.simple_spinner_dropdown_item, opts.map { it.first })
             choice.setSelection(opts.indexOfFirst { it.second == selected }.coerceAtLeast(0))
@@ -68,7 +69,7 @@ class GiftRulesActivity : Activity() {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                 val oldType = prefs.getString(GameBridgeService.KEY_FOLLOW_ACTION_TYPE, "SUMMON")
                 val oldValue = prefs.getString(GameBridgeService.KEY_FOLLOW_ACTION_VALUE, "zombie")
-                refresh(if (oldType == types[position]) oldValue else null)
+                refresh(if (oldType == followTypes[position]) oldValue else null)
             }
         }
         form.addView(enabled)
@@ -80,7 +81,7 @@ class GiftRulesActivity : Activity() {
         AlertDialog.Builder(this).setTitle("Ação de seguidor").setView(form)
             .setNegativeButton("Cancelar", null)
             .setPositiveButton("SALVAR") { _, _ ->
-                val type = types[action.selectedItemPosition]
+                val type = followTypes[action.selectedItemPosition]
                 val value = options(type).getOrNull(choice.selectedItemPosition)?.second.orEmpty()
                 if (type in listOf("SUMMON", "GIVE", "EFFECT", "COMMAND") && value.isBlank()) {
                     Toast.makeText(this, "Escolha uma ação.", Toast.LENGTH_SHORT).show()
