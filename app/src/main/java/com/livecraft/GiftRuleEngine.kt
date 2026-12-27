@@ -23,7 +23,7 @@ object GiftRuleStore {
         "🐔 Galinha" to "chicken", "🐟 Bacalhau" to "cod", "🤖 Golem de cobre" to "copper_golem",
         "🐄 Vaca" to "cow", "🌳 Creaking" to "creaking", "💣 Creeper" to "creeper",
         "🐬 Golfinho" to "dolphin", "🫏 Burro" to "donkey", "🌊 Afogado" to "drowned",
-        "🧿 Guardião-mestre" to "elder_guardian", "🐉 Dragão do End" to "ender_dragon",
+        "🧿 Guardião-mestre" to "elder_guardian", "👁️ Enderman" to "enderman", "🐉 Dragão do End" to "ender_dragon",
         "🐜 Endermite" to "endermite", "🧙 Evocador" to "evoker", "🦊 Raposa" to "fox",
         "🐸 Sapo" to "frog", "👻 Ghast" to "ghast", "🦑 Lula brilhante" to "glow_squid",
         "🐐 Cabra" to "goat", "🛡️ Guardião" to "guardian", "🐗 Hoglin" to "hoglin",
