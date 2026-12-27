@@ -24,7 +24,9 @@ class FloatingOverlayService : Service() {
     private val panelHandler = Handler(Looper.getMainLooper())
     private val rotateGift = object : Runnable {
         override fun run() {
-            val count = GiftRuleStore.load(this@FloatingOverlayService).size + if (prefs().getBoolean(KEY_LIKE_GOAL_ENABLED, true)) 1 else 0
+            val count = GiftRuleStore.load(this@FloatingOverlayService).size +
+                (if (prefs().getBoolean(GameBridgeService.KEY_FOLLOW_ACTION_ENABLED, false)) 1 else 0) +
+                (if (prefs().getBoolean(KEY_LIKE_GOAL_ENABLED, true)) 1 else 0)
             if (prefs().getBoolean(KEY_PANEL, false) && count > 1) {
                 panelGiftIndex = (panelGiftIndex + 1) % count
                 refreshPanel()
@@ -115,7 +117,13 @@ class FloatingOverlayService : Service() {
     private fun buildGiftPanel(): View {
         val rules = GiftRuleStore.load(this)
         val showLikeGoal = prefs().getBoolean(KEY_LIKE_GOAL_ENABLED, true)
-        val totalEntries = rules.size + if (showLikeGoal) 1 else 0
+        val followEnabled = prefs().getBoolean(GameBridgeService.KEY_FOLLOW_ACTION_ENABLED, false)
+        val followType = prefs().getString(GameBridgeService.KEY_FOLLOW_ACTION_TYPE, "SUMMON").orEmpty()
+        val followValue = prefs().getString(GameBridgeService.KEY_FOLLOW_ACTION_VALUE, "zombie").orEmpty()
+        val followAmount = prefs().getInt(GameBridgeService.KEY_FOLLOW_ACTION_AMOUNT, 1)
+        val followRule = if (followEnabled) GiftRule("Seguidor", followType, followValue, followAmount, "👤") else null
+        val displayRules = rules + listOfNotNull(followRule)
+        val totalEntries = displayRules.size + if (showLikeGoal) 1 else 0
         val outer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(11))
@@ -128,16 +136,17 @@ class FloatingOverlayService : Service() {
             }
         }
 
-        val isLikeGoal = showLikeGoal && (rules.isEmpty() || panelGiftIndex.coerceAtMost(totalEntries - 1) == rules.size)
-        val rule = if (!isLikeGoal && rules.isNotEmpty()) rules[panelGiftIndex.coerceAtMost(rules.lastIndex)] else null
-        val catalogEntry = rule?.let { GiftRuleStore.giftCatalog(this).firstOrNull { entry -> entry.name.equals(it.giftName, true) } }
+        val isLikeGoal = showLikeGoal && (displayRules.isEmpty() || panelGiftIndex.coerceAtMost(totalEntries - 1) == displayRules.size)
+        val rule = if (!isLikeGoal && displayRules.isNotEmpty()) displayRules[panelGiftIndex.coerceAtMost(displayRules.lastIndex)] else null
+        val isFollowerEntry = rule?.giftName == "Seguidor"
+        val catalogEntry = if (isFollowerEntry) null else rule?.let { GiftRuleStore.giftCatalog(this).firstOrNull { entry -> entry.name.equals(it.giftName, true) } }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         header.addView(panelText("VITRINE DE PRESENTES", 10f, 0xFF9FC5D9.toInt(), true),
             LinearLayout.LayoutParams(0, -2, 1f))
-        val coinLabel = if (isLikeGoal) "META DE LIKES" else catalogEntry?.let { "🪙 ${it.coins} moedas" } ?: "PRESENTE"
+        val coinLabel = if (isLikeGoal) "META DE LIKES" else if (isFollowerEntry) "NOVO SEGUIDOR" else catalogEntry?.let { "🪙 ${it.coins} moedas" } ?: "PRESENTE"
         val coinChip = TextView(this).apply {
             text = coinLabel
             textSize = 8f
@@ -171,7 +180,7 @@ class FloatingOverlayService : Service() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
         }
-        giftColumn.addView(panelText(if (isLikeGoal) "META" else "PRESENTE", 8f, 0xFF83B8B5.toInt(), true))
+        giftColumn.addView(panelText(if (isLikeGoal) "META" else if (isFollowerEntry) "SEGUIDOR" else "PRESENTE", 8f, 0xFF83B8B5.toInt(), true))
         rewardColumn.addView(panelText("RECOMPENSA", 8f, 0xFF83B8B5.toInt(), true))
 
         if (isLikeGoal) {
@@ -190,7 +199,7 @@ class FloatingOverlayService : Service() {
             rewardColumn.addView(panelText("✨", 25f, Color.WHITE).apply { setPadding(0, dp(5), 0, dp(3)) })
             rewardColumn.addView(panelText(actionName, 10f, Color.WHITE, true))
         } else if (rule != null) {
-            val imageUrl = rule.imageUrl.ifBlank { catalogEntry?.imageUrl.orEmpty() }
+            val imageUrl = if (isFollowerEntry) "" else rule.imageUrl.ifBlank { catalogEntry?.imageUrl.orEmpty() }
             if (imageUrl.isNotBlank()) {
                 val image = ImageView(this).apply {
                     layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
@@ -204,7 +213,7 @@ class FloatingOverlayService : Service() {
                     setPadding(0, dp(5), 0, dp(3))
                 })
             }
-            giftColumn.addView(panelText(rule.giftName, 10f, Color.WHITE, true))
+            giftColumn.addView(panelText(if (isFollowerEntry) "Novo seguidor" else rule.giftName, 10f, Color.WHITE, true))
             val action = if (rule.actionType == "MULTI") "Várias ações" else actionName(rule)
             rewardColumn.addView(panelText("✨", 25f, Color.WHITE).apply { setPadding(0, dp(5), 0, dp(3)) })
             rewardColumn.addView(panelText(action, 10f, Color.WHITE, true))
