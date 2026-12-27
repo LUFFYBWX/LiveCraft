@@ -244,13 +244,13 @@ class MainActivity : Activity() {
             background = roundedOutline(12, 0xFF171717.toInt(), 0xFFFFFFFF.toInt())
             minimumHeight = (52 * resources.displayMetrics.density).toInt()
             setPadding(12, 8, 12, 8)
-            popupBackground = android.graphics.drawable.ColorDrawable(0xFF202020.toInt())
+            setPopupBackgroundDrawable(android.graphics.drawable.ColorDrawable(0xFF202020.toInt()))
         }
         val choice = Spinner(this).apply {
             background = roundedOutline(12, 0xFF171717.toInt(), 0xFFFFFFFF.toInt())
             minimumHeight = (52 * resources.displayMetrics.density).toInt()
             setPadding(12, 8, 12, 8)
-            popupBackground = android.graphics.drawable.ColorDrawable(0xFF202020.toInt())
+            setPopupBackgroundDrawable(android.graphics.drawable.ColorDrawable(0xFF202020.toInt()))
         }
         val amount = EditText(this).apply {
             hint = "Quantidade / nível"
