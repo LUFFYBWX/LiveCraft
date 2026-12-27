@@ -82,6 +82,9 @@ class MainActivity : Activity() {
         root.addView(makeButton("PERSONALIZAR PRESENTES") {
             startActivity(Intent(this, GiftRulesActivity::class.java))
         })
+        root.addView(makeButton("CONFIGURAR AÇÃO DE SEGUIDOR") {
+            configureFollowerAction()
+        })
         root.addView(makeButton("CONFIGURAR META DE LIKES ❤️") {
             startActivity(Intent(this, LikeGoalActivity::class.java))
         })
@@ -194,6 +197,101 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.BLACK)
             addView(root)
         })
+    }
+
+    private fun configureFollowerAction() {
+        val prefs = getSharedPreferences("livecraft", MODE_PRIVATE)
+        val types = GiftRuleStore.ACTION_TYPES.filterNot { it == "SOUND" || it == "MULTI" }
+        fun options(type: String): List<Pair<String, String>> = when (type) {
+            "SUMMON" -> GiftRuleStore.mobs
+            "GIVE" -> GiftRuleStore.items
+            "EFFECT" -> GiftRuleStore.effects
+            "COMMAND" -> GiftRuleStore.commands
+            else -> emptyList()
+        }
+        fun label(type: String): String = when (type) {
+            "SUMMON" -> "Invocar mob"
+            "GIVE" -> "Dar item"
+            "EFFECT" -> "Aplicar efeito"
+            "COMMAND" -> "Comando pronto"
+            "END" -> "Teleportar para o End"
+            "CLEAR" -> "Limpar inventário"
+            "KILL" -> "Eliminar jogador"
+            "HEAL" -> "Curar jogador"
+            "FEED" -> "Encher fome"
+            "LIGHTNING" -> "Invocar raio"
+            "KIT_NETHERITE" -> "Kit de netherita"
+            else -> type
+        }
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 8, 20, 0)
+            setBackgroundColor(Color.BLACK)
+        }
+        val enabled = CheckBox(this).apply {
+            text = "Ativar ação quando alguém seguir"
+            setTextColor(Color.WHITE)
+            buttonTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+            isChecked = prefs.getBoolean(GameBridgeService.KEY_FOLLOW_ACTION_ENABLED, false)
+        }
+        val action = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, types.map { label(it) })
+            setSelection(types.indexOf(prefs.getString(GameBridgeService.KEY_FOLLOW_ACTION_TYPE, "SUMMON")).coerceAtLeast(0))
+        }
+        val choice = Spinner(this)
+        val amount = EditText(this).apply {
+            hint = "Quantidade / nível"
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            setSingleLine(true)
+            setTextColor(Color.WHITE)
+            setHintTextColor(0xFFAAAAAA.toInt())
+            background = roundedOutline(12, Color.BLACK, Color.WHITE)
+            setPadding(14, 10, 14, 10)
+            setText(prefs.getInt(GameBridgeService.KEY_FOLLOW_ACTION_AMOUNT, 1).toString())
+        }
+        fun refresh(selected: String?) {
+            val type = types[action.selectedItemPosition]
+            val opts = options(type)
+            choice.adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, opts.map { it.first })
+            choice.setSelection(opts.indexOfFirst { it.second == selected }.coerceAtLeast(0))
+            choice.visibility = if (opts.isEmpty()) View.GONE else View.VISIBLE
+            amount.visibility = if (type in listOf("SUMMON", "GIVE", "EFFECT")) View.VISIBLE else View.GONE
+        }
+        action.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val oldType = prefs.getString(GameBridgeService.KEY_FOLLOW_ACTION_TYPE, "SUMMON")
+                val oldValue = prefs.getString(GameBridgeService.KEY_FOLLOW_ACTION_VALUE, "zombie")
+                refresh(if (oldType == types[position]) oldValue else null)
+            }
+        }
+        form.addView(enabled)
+        form.addView(label("AÇÃO DO MINECRAFT", 13f, Color.WHITE, true))
+        form.addView(action)
+        form.addView(label("ESCOLHA A AÇÃO", 13f, Color.WHITE, true))
+        form.addView(choice)
+        form.addView(amount)
+        AlertDialog.Builder(this)
+            .setTitle("Ação de seguidor")
+            .setView(form)
+            .setNegativeButton("CANCELAR", null)
+            .setPositiveButton("SALVAR") { _, _ ->
+                val type = types[action.selectedItemPosition]
+                val value = options(type).getOrNull(choice.selectedItemPosition)?.second.orEmpty()
+                if (type in listOf("SUMMON", "GIVE", "EFFECT", "COMMAND") && value.isBlank()) {
+                    generalStatus.text = "Escolha uma ação para os novos seguidores."
+                    return@setPositiveButton
+                }
+                prefs.edit()
+                    .putBoolean(GameBridgeService.KEY_FOLLOW_ACTION_ENABLED, enabled.isChecked)
+                    .putString(GameBridgeService.KEY_FOLLOW_ACTION_TYPE, type)
+                    .putString(GameBridgeService.KEY_FOLLOW_ACTION_VALUE, value)
+                    .putInt(GameBridgeService.KEY_FOLLOW_ACTION_AMOUNT, amount.text.toString().toIntOrNull()?.coerceIn(1, 256) ?: 1)
+                    .apply()
+                generalStatus.text = if (enabled.isChecked) "Ação de seguidor ativada." else "Ação de seguidor desativada."
+            }
+            .show()
+            .window?.setBackgroundDrawableResource(android.R.color.black)
     }
 
     private fun startOverlayService(action: String) {
