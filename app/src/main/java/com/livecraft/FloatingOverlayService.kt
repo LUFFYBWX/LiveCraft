@@ -303,7 +303,18 @@ class FloatingOverlayService : Service() {
             "COMMAND" -> GiftRuleStore.commands
             else -> emptyList()
         }
-        return choices.firstOrNull { it.second == rule.value }?.first ?: rule.value
+        val selected = choices.firstOrNull { it.second == rule.value }?.first
+        if (!selected.isNullOrBlank()) return selected
+        return when (rule.actionType) {
+            "CLEAR" -> "🧹 Limpar inventário"
+            "KILL" -> "☠️ Eliminar jogador"
+            "HEAL" -> "💚 Curar jogador"
+            "FEED" -> "🥩 Encher fome"
+            "LIGHTNING" -> "⚡ Invocar raio"
+            "SOUND" -> "🔊 Tocar som"
+            "KIT_NETHERITE" -> "🛡️ Kit de netherita encantado"
+            else -> rule.value.ifBlank { GiftRuleStore.actionLabel(rule.actionType) }
+        }
     }
 
     private fun panelText(value: String, size: Float, color: Int, bold: Boolean = false) =
