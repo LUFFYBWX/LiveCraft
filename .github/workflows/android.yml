@@ -1,4 +1,5 @@
 name: Build LiveCraft APK
+# Rebuild requested for the follower-action home-screen update
 
 on:
   workflow_dispatch:
