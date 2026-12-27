@@ -27,12 +27,73 @@ class GiftRulesActivity : Activity() {
         root.addView(label("PRESENTES E AÇÕES", 24f, Color.WHITE, true))
         root.addView(label("Biblioteca com presentes conhecidos e ícones reais. Presentes novos entram quando aparecem na LIVE.", 14f, 0xFFCCCCCC.toInt()))
         root.addView(button("+ ADICIONAR PRESENTE") { edit(null) })
+        root.addView(button("CONFIGURAR AÇÃO DE SEGUIDOR") { configureFollowerAction() })
         root.addView(button("RESTAURAR PRESENTES PADRÃO") { restoreDefaults() })
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         root.addView(ScrollView(this).apply { addView(list) }, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(button("VOLTAR") { finish() })
         setContentView(root)
         render()
+    }
+
+    private fun configureFollowerAction() {
+        val prefs = getSharedPreferences("livecraft", Context.MODE_PRIVATE)
+        val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(18, 8, 18, 0) }
+        val enabled = CheckBox(this).apply {
+            text = "Ativar ação quando alguém seguir"
+            setTextColor(Color.WHITE)
+            isChecked = prefs.getBoolean(GameBridgeService.KEY_FOLLOW_ACTION_ENABLED, false)
+        }
+        val action = Spinner(this).apply {
+            adapter = ArrayAdapter(this@GiftRulesActivity, android.R.layout.simple_spinner_dropdown_item, labels)
+            setSelection(types.indexOf(prefs.getString(GameBridgeService.KEY_FOLLOW_ACTION_TYPE, "SUMMON")).coerceAtLeast(0))
+        }
+        val choice = Spinner(this)
+        val amount = EditText(this).apply {
+            hint = "Quantidade/nível (1 a 256)"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setSingleLine()
+            setText(prefs.getInt(GameBridgeService.KEY_FOLLOW_ACTION_AMOUNT, 1).toString())
+        }
+        fun refresh(selected: String?) {
+            val type = types[action.selectedItemPosition]
+            val opts = options(type)
+            choice.adapter = ArrayAdapter(this@GiftRulesActivity, android.R.layout.simple_spinner_dropdown_item, opts.map { it.first })
+            choice.setSelection(opts.indexOfFirst { it.second == selected }.coerceAtLeast(0))
+            choice.isEnabled = opts.isNotEmpty()
+            amount.visibility = if (type in listOf("SUMMON", "GIVE", "EFFECT")) View.VISIBLE else View.GONE
+        }
+        action.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val oldType = prefs.getString(GameBridgeService.KEY_FOLLOW_ACTION_TYPE, "SUMMON")
+                val oldValue = prefs.getString(GameBridgeService.KEY_FOLLOW_ACTION_VALUE, "zombie")
+                refresh(if (oldType == types[position]) oldValue else null)
+            }
+        }
+        form.addView(enabled)
+        form.addView(label("AÇÃO DO MINECRAFT", 12f, Color.DKGRAY, true))
+        form.addView(action)
+        form.addView(label("ESCOLHA UMA OPÇÃO", 12f, Color.DKGRAY, true))
+        form.addView(choice)
+        form.addView(amount)
+        AlertDialog.Builder(this).setTitle("Ação de seguidor").setView(form)
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("SALVAR") { _, _ ->
+                val type = types[action.selectedItemPosition]
+                val value = options(type).getOrNull(choice.selectedItemPosition)?.second.orEmpty()
+                if (type in listOf("SUMMON", "GIVE", "EFFECT", "COMMAND") && value.isBlank()) {
+                    Toast.makeText(this, "Escolha uma ação.", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                prefs.edit()
+                    .putBoolean(GameBridgeService.KEY_FOLLOW_ACTION_ENABLED, enabled.isChecked)
+                    .putString(GameBridgeService.KEY_FOLLOW_ACTION_TYPE, type)
+                    .putString(GameBridgeService.KEY_FOLLOW_ACTION_VALUE, value)
+                    .putInt(GameBridgeService.KEY_FOLLOW_ACTION_AMOUNT, amount.text.toString().toIntOrNull()?.coerceIn(1, 256) ?: 1)
+                    .apply()
+                Toast.makeText(this, if (enabled.isChecked) "Ação de seguidor ativada." else "Ação de seguidor desativada.", Toast.LENGTH_SHORT).show()
+            }.show()
     }
 
     private fun options(type: String): List<Pair<String, String>> = when (type) {
