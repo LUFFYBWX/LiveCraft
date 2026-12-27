@@ -12,7 +12,7 @@ data class GiftCatalogEntry(val name: String, val coins: Int, val imageUrl: Stri
 object GiftRuleStore {
     private const val KEY_RULES = "gift_rules_v1"
     private const val KEY_SEEN_GIFTS = "gift_catalog_seen_v1"
-    val ACTION_TYPES = listOf("SUMMON", "GIVE", "EFFECT", "COMMAND", "CLEAR", "KILL", "HEAL", "FEED", "LIGHTNING", "SOUND", "KIT_NETHERITE", "MULTI")
+    val ACTION_TYPES = listOf("SUMMON", "GIVE", "EFFECT", "COMMAND", "END", "CLEAR", "KILL", "HEAL", "FEED", "LIGHTNING", "SOUND", "KIT_NETHERITE", "MULTI")
 
     // Entidades vivas do Minecraft Bedrock. IDs usados pelo comando /summon.
     val mobs = listOf(
@@ -302,6 +302,7 @@ object GiftRuleStore {
         "GIVE" -> "Dar item"
         "EFFECT" -> "Aplicar efeito"
         "COMMAND" -> "Comando de entretenimento"
+        "END" -> "Teleportar para o End"
         "CLEAR" -> "Limpar inventário"
         "KILL" -> "Eliminar jogador"
         "HEAL" -> "Curar jogador"
@@ -349,6 +350,7 @@ class GiftRuleEngine(private val rules: List<GiftRule> = GiftRuleStore.defaults(
             "GIVE" -> identifier(value)?.let { "give @p " + it + " " + amount }
             "EFFECT" -> identifier(value)?.let { "effect @p " + it + " 10 " + (amount - 1).coerceAtMost(4) + " true" }
             "COMMAND" -> GiftRuleStore.commandForPreset(value)
+            "END" -> "execute in the_end run tp @p 100 50 0"
             "CLEAR" -> "clear @p"
             "KILL" -> "kill @p"
             "HEAL" -> "effect @p instant_health 1 255 true"
