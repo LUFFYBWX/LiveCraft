@@ -14,19 +14,40 @@ object GiftRuleStore {
     private const val KEY_SEEN_GIFTS = "gift_catalog_seen_v1"
     val ACTION_TYPES = listOf("SUMMON", "GIVE", "EFFECT", "COMMAND", "CLEAR", "KILL", "HEAL", "FEED", "LIGHTNING", "SOUND", "KIT_NETHERITE", "MULTI")
 
+    // Entidades vivas do Minecraft Bedrock. IDs usados pelo comando /summon.
     val mobs = listOf(
-        "🧟 Zumbi" to "zombie", "💀 Esqueleto" to "skeleton", "💣 Creeper" to "creeper",
-        "🕷️ Aranha" to "spider", "👁️ Enderman" to "enderman", "🟩 Slime" to "slime",
-        "🧙 Bruxa" to "witch", "🏹 Saqueador" to "pillager", "🗿 Golem de ferro" to "iron_golem",
-        "🐺 Lobo" to "wolf", "🐱 Gato" to "cat", "🐝 Abelha" to "bee", "🐔 Galinha" to "chicken",
-        "🐄 Vaca" to "cow", "🐷 Porco" to "pig", "🐑 Ovelha" to "sheep", "🐎 Cavalo" to "horse",
-        "👹 Warden" to "warden", "🐉 Dragão do End" to "ender_dragon", "🔥 Blaze" to "blaze",
-        "👻 Ghast" to "ghast", "🌊 Afogado" to "drowned", "🪽 Phantom" to "phantom",
-        "🧟 Husk" to "husk", "🧟 Zumbi aldeão" to "zombie_villager", "🦇 Morcego" to "bat",
-        "🐢 Tartaruga" to "turtle", "🐬 Golfinho" to "dolphin", "🐼 Panda" to "panda",
-        "🦊 Raposa" to "fox", "🐸 Sapo" to "frog", "🐪 Camelo" to "camel",
-        "🦙 Lhama" to "llama", "🐻 Urso polar" to "polar_bear", "🦑 Lula" to "squid",
-        "✨ Allay" to "allay", "🧌 Piglin" to "piglin", "💀 Wither" to "wither"
+        "✨ Allay" to "allay", "🦔 Tatu" to "armadillo", "🦎 Axolote" to "axolotl",
+        "🦇 Morcego" to "bat", "🐝 Abelha" to "bee", "🔥 Blaze" to "blaze",
+        "💀 Bogged" to "bogged", "🌪️ Breeze" to "breeze", "🐪 Camelo" to "camel",
+        "🐈 Gato" to "cat", "🕷️ Aranha das cavernas" to "cave_spider",
+        "🐔 Galinha" to "chicken", "🐟 Bacalhau" to "cod", "🤖 Golem de cobre" to "copper_golem",
+        "🐄 Vaca" to "cow", "🌳 Creaking" to "creaking", "💣 Creeper" to "creeper",
+        "🐬 Golfinho" to "dolphin", "🫏 Burro" to "donkey", "🌊 Afogado" to "drowned",
+        "🧿 Guardião-mestre" to "elder_guardian", "🐉 Dragão do End" to "ender_dragon",
+        "🐜 Endermite" to "endermite", "🧙 Evocador" to "evoker", "🦊 Raposa" to "fox",
+        "🐸 Sapo" to "frog", "👻 Ghast" to "ghast", "🦑 Lula brilhante" to "glow_squid",
+        "🐐 Cabra" to "goat", "🛡️ Guardião" to "guardian", "🐗 Hoglin" to "hoglin",
+        "🐎 Cavalo" to "horse", "🧟 Husk" to "husk", "🗿 Golem de ferro" to "iron_golem",
+        "🦙 Lhama" to "llama", "🔥 Cubo de magma" to "magma_cube", "🍄 Mooshroom" to "mooshroom",
+        "🐴 Mula" to "mule", "🐚 Náutilo" to "nautilus", "🐆 Jaguatirica" to "ocelot",
+        "🐼 Panda" to "panda", "🦜 Papagaio" to "parrot", "🪽 Phantom" to "phantom",
+        "🐷 Porco" to "pig", "🧌 Piglin" to "piglin", "💪 Piglin bruto" to "piglin_brute",
+        "🏹 Saqueador" to "pillager", "🐻 Urso polar" to "polar_bear",
+        "🐡 Baiacu" to "pufferfish", "🐇 Coelho" to "rabbit", "🦏 Devastador" to "ravager",
+        "🐟 Salmão" to "salmon", "🐑 Ovelha" to "sheep", "📦 Shulker" to "shulker",
+        "🐛 Traça" to "silverfish", "💀 Esqueleto" to "skeleton",
+        "🐴 Cavalo-esqueleto" to "skeleton_horse", "🟩 Slime" to "slime",
+        "🥚 Farejador" to "sniffer", "☃️ Golem de neve" to "snow_golem",
+        "🕷️ Aranha" to "spider", "🦑 Lula" to "squid", "🏹 Esqueleto errante" to "stray",
+        "🐾 Lavagante" to "strider", "🐸 Girino" to "tadpole",
+        "🦙 Lhama do comerciante" to "trader_llama", "🐠 Peixe tropical" to "tropicalfish",
+        "🐢 Tartaruga" to "turtle", "😈 Vex" to "vex", "🧑‍🌾 Aldeão" to "villager",
+        "🪓 Vingador" to "vindicator", "🧳 Comerciante viajante" to "wandering_trader",
+        "👹 Warden" to "warden", "🧙 Bruxa" to "witch", "💀 Wither" to "wither",
+        "☠️ Esqueleto wither" to "wither_skeleton", "🐺 Lobo" to "wolf",
+        "🐗 Zoglin" to "zoglin", "🧟 Zumbi" to "zombie",
+        "🐴 Cavalo-zumbi" to "zombie_horse", "🐚 Náutilo-zumbi" to "zombie_nautilus",
+        "🐷 Piglin zumbificado" to "zombie_pigman", "🧟 Zumbi aldeão" to "zombie_villager"
     )
     val items = listOf(
         "💎 Diamante" to "diamond", "💚 Esmeralda" to "emerald", "🍎 Maçã dourada" to "golden_apple",
