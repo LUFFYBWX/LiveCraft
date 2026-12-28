@@ -215,14 +215,24 @@ object GiftRuleStore {
     }
 
     fun defaults() = listOf(
-        GiftRule("Rose", "SUMMON", "zombie", icon = "🌹"), GiftRule("Rosa", "SUMMON", "zombie", icon = "🌹"),
-        GiftRule("White Rose", "GIVE", "golden_apple", icon = "🤍"), GiftRule("Rosa Branca", "GIVE", "golden_apple", icon = "🤍"),
-        GiftRule("Mini Dino", "CLEAR", icon = "🦖"), GiftRule("Capybara", "KILL", icon = "🦫"), GiftRule("Capivara", "KILL", icon = "🦫"),
-        GiftRule("TikTok", "SUMMON", "creeper", icon = "🎵"), GiftRule("Finger Heart", "HEAL", icon = "🫶"),
-        GiftRule("Perfume", "EFFECT", "speed", 2, "💐"), GiftRule("GG", "GIVE", "diamond", 1, "💎"),
-        GiftRule("Doughnut", "FEED", icon = "🍩"), GiftRule("Ice Cream", "EFFECT", "regeneration", 2, "🍦"),
-        GiftRule("Love You", "SUMMON", "wolf", icon = "❤️"), GiftRule("Confetti", "LIGHTNING", icon = "🎉"),
-        GiftRule("Paper Crane", "GIVE", "emerald", 1, "🕊️")
+        GiftRule("Rose", "SUMMON", "ghast", icon = "🌹"),
+        GiftRule("Kose", "SUMMON", "ghast", icon = "🌹"),
+        GiftRule("Rosa", "CLEAR", icon = "🌹"),
+        GiftRule("White Rose", "SUMMON", "creeper", icon = "🤍"),
+        GiftRule("GG", "GIVE", "totem_of_undying", icon = "💎"),
+        GiftRule("Heart Me", "SUMMON", "witch", icon = "❤️"),
+        GiftRule("Finger Heart", "SUMMON", "creeper", icon = "🫰"),
+        GiftRule("Tiny Diny", "KIT_NETHERITE", icon = "🦖"),
+        GiftRule("Doughnut", "SUMMON", "warden", icon = "🍩"),
+        GiftRule("Capybara", "SUMMON", "vex", icon = "🦫"),
+        GiftRule("Hand Heart", "SUMMON", "wither", icon = "🫶"),
+        GiftRule("Hand Hearts", "SUMMON", "wither", icon = "🫶"),
+        GiftRule("Paper Crane", "SUMMON", "warden", icon = "🕊️"),
+        GiftRule("Money Gun", "SUMMON", "warden", icon = "💸"),
+        GiftRule("Galaxy", "SUMMON", "wither", icon = "🌌"),
+        GiftRule("TikTok", "SUMMON", "creeper", icon = "🎵"),
+        GiftRule("Cake Slice", "SUMMON", "elder_guardian", icon = "🍰"),
+        GiftRule("Ice Cream Cone", "GIVE", "ender_eye", icon = "🍦")
     )
 
     fun load(context: Context): List<GiftRule> {
@@ -350,7 +360,7 @@ class GiftRuleEngine(private val rules: List<GiftRule> = GiftRuleStore.defaults(
             "GIVE" -> identifier(value)?.let { "give @p " + it + " " + amount }
             "EFFECT" -> identifier(value)?.let { "effect @p " + it + " 10 " + (amount - 1).coerceAtMost(4) + " true" }
             "COMMAND" -> GiftRuleStore.commandForPreset(value)
-            "END" -> "execute in the_end run tp @p 100 50 0"
+            "END" -> "execute in the_end run tp @s 100 50 0"
             "CLEAR" -> "clear @p"
             "KILL" -> "kill @p"
             "HEAL" -> "effect @p instant_health 1 255 true"
