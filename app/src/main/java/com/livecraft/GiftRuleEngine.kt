@@ -360,7 +360,7 @@ class GiftRuleEngine(private val rules: List<GiftRule> = GiftRuleStore.defaults(
             "GIVE" -> identifier(value)?.let { "give @p " + it + " " + amount }
             "EFFECT" -> identifier(value)?.let { "effect @p " + it + " 10 " + (amount - 1).coerceAtMost(4) + " true" }
             "COMMAND" -> GiftRuleStore.commandForPreset(value)
-            "END" -> "execute in the_end run tp @s 100 50 0"
+            "END" -> "execute in the_end run tp @s 0 70 0"
             "CLEAR" -> "clear @p"
             "KILL" -> "kill @p"
             "HEAL" -> "effect @p instant_health 1 255 true"
