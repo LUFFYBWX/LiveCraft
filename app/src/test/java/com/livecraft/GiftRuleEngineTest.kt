@@ -12,8 +12,8 @@ class GiftRuleEngineTest {
         assertEquals("clear @p", engine.handle(LiveGiftEvent("Rosa", 1))?.command)
     }
 
-    @Test fun whiteRoseGivesGoldenApple() {
-        assertEquals("give @p golden_apple 1", engine.handle(LiveGiftEvent("White Rose", 1))?.command)
+    @Test fun whiteRoseSummonsCreeper() {
+        assertEquals("summon creeper ~ ~1 ~", engine.handle(LiveGiftEvent("White Rose", 1))?.command)
     }
 
     @Test fun tinyDinyGivesNetheriteKit() {
