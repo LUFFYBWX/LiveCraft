@@ -8,20 +8,20 @@ class GiftRuleEngineTest {
     private val engine = GiftRuleEngine()
 
     @Test fun roseSummonsOneZombie() {
-        assertEquals("summon zombie ~ ~1 ~", engine.handle(LiveGiftEvent("Rose", 1))?.command)
-        assertEquals("summon zombie ~ ~1 ~", engine.handle(LiveGiftEvent("Rosa", 1))?.command)
+        assertEquals("summon ghast ~ ~1 ~", engine.handle(LiveGiftEvent("Rose", 1))?.command)
+        assertEquals("clear @p", engine.handle(LiveGiftEvent("Rosa", 1))?.command)
     }
 
     @Test fun whiteRoseGivesGoldenApple() {
-        assertEquals("give @p golden_apple 1", engine.handle(LiveGiftEvent("Rosa Branca", 1))?.command)
+        assertEquals("give @p golden_apple 1", engine.handle(LiveGiftEvent("White Rose", 1))?.command)
     }
 
-    @Test fun miniDinoClearsInventory() {
-        assertEquals("clear @p", engine.handle(LiveGiftEvent("Mini Dino", 1))?.command)
+    @Test fun tinyDinyGivesNetheriteKit() {
+        assertEquals("give @p netherite_helmet 1 0 {\"minecraft:enchantments\":{\"levels\":{\"protection\":4,\"unbreaking\":3,\"mending\":1}}}", engine.handle(LiveGiftEvent("Tiny Diny", 1))?.command)
     }
 
-    @Test fun capybaraKillsNearestPlayer() {
-        assertEquals("kill @p", engine.handle(LiveGiftEvent("Capivara", 1))?.command)
+    @Test fun capybaraSummonsVex() {
+        assertEquals("summon vex ~ ~1 ~", engine.handle(LiveGiftEvent("Capybara", 1))?.command)
     }
 
     @Test fun worldDeleteGiftIsSafelyDisabled() {
